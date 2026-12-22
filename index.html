@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WildKits Plots</title>
+<style>
+:root{color-scheme:dark;--card:#0c1a3a;--ink:#e8f0ff;--dim:#9db0d6;--line:#1d3160;--hover:#14264f;
+--red:#ff8080;--blue:#7db4ff;--green:#74d98a;--yellow:#f2cd55;--bad:#ff8a8a;--warn:#f7ba66}
+*{box-sizing:border-box}
+html{min-height:100%;background:#030817}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.4 "Segoe UI",system-ui,sans-serif}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;background:linear-gradient(#0d2b6b,#071a45 50%,#030817)}
+main{max-width:1040px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:32px;margin:0 0 4px;color:#fff}
+.note{color:var(--dim);font-size:14px}
+#summary{color:var(--dim);margin:0 0 2px}
+#zone{margin:0 0 20px}
+#summary b{color:#ffe27a}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+input,button{font:inherit;color:inherit;background:var(--card);border:1px solid #2a447f;border-radius:8px;padding:8px 14px}
+input{flex:1 1 200px;min-width:0}
+button{cursor:pointer}
+button:hover{background:var(--hover)}
+.tools button[aria-pressed=true]{background:#2563d0;color:#fff;border-color:#2563d0}
+:focus-visible{outline:2px solid #ffe27a;outline-offset:2px}
+.wrap{background:var(--card);border:1px solid var(--line);box-shadow:0 12px 32px #0006;border-radius:12px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px 16px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--hover)}
+th{padding:0}
+th button{all:unset;box-sizing:border-box;width:100%;padding:12px 16px;font-size:14px;color:var(--dim);cursor:pointer}
+th button:hover,th[aria-sort] button{color:var(--ink)}
+th button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+th[aria-sort=ascending] button::after{content:" \2191"}
+th[aria-sort=descending] button::after{content:" \2193"}
+.num,.num button{text-align:right}
+.name{font-weight:600}
+.left{font-weight:600}
+.dim{color:var(--dim)}
+.plot::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:currentColor;margin-right:8px;vertical-align:-1px}
+.Red{color:var(--red)}.Blue{color:var(--blue)}.Green{color:var(--green)}.Yellow{color:var(--yellow)}
+.bad{color:var(--bad)}.warn{color:var(--warn)}
+#empty{padding:32px;text-align:center;color:var(--dim)}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main>
+<h1>WildKits Plots</h1>
+<p id="summary"></p>
+<p id="zone" class="note"></p>
+<div class="tools">
+<input id="search" type="search" placeholder="Search player" aria-label="Search player">
+<span id="filters" style="display:contents"></span>
+</div>
+<div class="wrap">
+<table>
+<thead><tr id="head"></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<div id="empty" hidden>No players match.</div>
+</div>
+<p class="note">Rent is taken once a day, at a different time for each plot. "About" means the mod has seen when that plot pays. "By" is the latest it can happen; it can be up to a day earlier. Money earned or spent since the last check isn't counted.</p>
+</main>
+<script>
+const DATA = [{"player": ".HappyMOV", "plot": "Green", "rent": 300, "balance": 1920.0, "checkedAt": 1797959028, "from": 1798477428, "by": 1798563828}, {"player": "12345G00055", "plot": "Blue", "rent": 200, "balance": 13980.0, "checkedAt": 1797958611, "from": 1803920211, "by": 1804006611}, {"player": "1arq", "plot": "Blue", "rent": 200, "balance": 1380.0, "checkedAt": 1797958830, "from": 1798477230, "by": 1798563630}, {"player": "3ergyx", "plot": "Yellow", "rent": 600, "balance": 16940.0, "checkedAt": 1797960006, "from": 1800379206, "by": 1800465606}, {"player": "567kdarzvictim", "plot": "Red", "rent": 100, "balance": 21850.0, "checkedAt": 1797957337, "from": 1816792537, "by": 1816878937}, {"player": "5guys1girl", "plot": "Blue", "rent": 200, "balance": 17690.0, "checkedAt": 1797958834, "from": 1805562034, "by": 1805648434}, {"player": "7RST", "plot": "Red", "rent": 100, "balance": 54020.0, "checkedAt": 1797957371, "from": 1844613371, "by": 1844699771}, {"player": "_3fs", "plot": "Blue", "rent": 200, "balance": 10250.0, "checkedAt": 1797958837, "from": 1802365237, "by": 1802451637}, {"player": "_556_", "plot": "Blue", "rent": 200, "balance": 27800.0, "checkedAt": 1797958632, "from": 1809968232, "by": 1810054632}, {"player": "_aew", "plot": "Blue", "rent": 200, "balance": 20240.0, "checkedAt": 1797958635, "from": 1806685035, "by": 1806771435}, {"player": "_Mythy", "plot": "Red", "rent": 100, "balance": 2760.0, "checkedAt": 1797957913, "from": 1800290713, "by": 1800377113}, {"player": "_TysonOwner", "plot": "Green", "rent": 300, "balance": 9080.0, "checkedAt": 1797959031, "from": 1800551031, "by": 1800637431}, {"player": "aBeany", "plot": "Red", "rent": 100, "balance": 28580.0, "checkedAt": 1797958346, "from": 1822582346, "by": 1822668746}, {"player": "Adrian5656", "plot": "Red", "rent": 100, "balance": 21600.0, "checkedAt": 1797957922, "from": 1816620322, "by": 1816706722}, {"player": "Airkiller499", "plot": "Green", "rent": 300, "balance": 34810.0, "checkedAt": 1797959034, "from": 1807981434, "by": 1808067834}, {"player": "angelzbq", "plot": "Green", "rent": 300, "balance": 41510.0, "checkedAt": 1797959037, "from": 1809882237, "by": 1809968637}, {"player": "aowf", "plot": "Red", "rent": 100, "balance": 2070.0, "checkedAt": 1797957925, "from": 1799685925, "by": 1799772325}, {"player": "aphex08", "plot": "Blue", "rent": 200, "balance": 29310.0, "checkedAt": 1797958638, "from": 1810573038, "by": 1810659438}, {"player": "Arthur4279", "plot": "Yellow", "rent": 600, "balance": 2300.0, "checkedAt": 1797960009, "from": 1798219209, "by": 1798305609}, {"player": "asledsmd", "plot": "Red", "rent": 100, "balance": 583.0, "checkedAt": 1797957928, "from": 1798389928, "by": 1798476328}, {"player": "BarredTooth", "plot": "Green", "rent": 300, "balance": 12540.0, "checkedAt": 1797959040, "from": 1801501440, "by": 1801587840}, {"player": "Bedo05_", "plot": "Red", "rent": 100, "balance": 141.65, "checkedAt": 1797957931, "from": 1798044331, "by": 1798130731}, {"player": "bladedninja05012", "plot": "Yellow", "rent": 600, "balance": 165420.0, "checkedAt": 1797960012, "from": 1821720012, "by": 1821806412}, {"player": "BlankExpressions", "plot": "Blue", "rent": 200, "balance": 11540.0, "checkedAt": 1797958641, "from": 1802883441, "by": 1802969841}, {"player": "BoatingPrince55", "plot": "Red", "rent": 100, "balance": 14930.0, "checkedAt": 1797957934, "from": 1810831534, "by": 1810917934}, {"player": "boldstarfish1112", "plot": "Blue", "rent": 200, "balance": 76.63, "checkedAt": 1797958644, "from": 1797958644, "by": 1798045044}, {"player": "BoostedT3", "plot": "Green", "rent": 300, "balance": 66120.0, "checkedAt": 1797959044, "from": 1816967044, "by": 1817053444}, {"player": "BorderExpansion", "plot": "Red", "rent": 100, "balance": 2360.0, "checkedAt": 1797957938, "from": 1799945138, "by": 1800031538}, {"player": "botlemc", "plot": "Red", "rent": 100, "balance": 4330.0, "checkedAt": 1797957941, "from": 1801673141, "by": 1801759541}, {"player": "Bowwwwwling", "plot": "Green", "rent": 300, "balance": 6810.0, "checkedAt": 1797959047, "from": 1799859847, "by": 1799946247}, {"player": "Bredator_2010", "plot": "Red", "rent": 100, "balance": 130280.0, "checkedAt": 1797957944, "from": 1910450744, "by": 1910537144}, {"player": "Bumpkin_Boii", "plot": "Red", "rent": 100, "balance": 9170.0, "checkedAt": 1797957947, "from": 1805820347, "by": 1805906747}, {"player": "Bvva", "plot": "Red", "rent": 100, "balance": 4120.0, "checkedAt": 1797957950, "from": 1801500350, "by": 1801586750}, {"player": "Carrot126", "plot": "Red", "rent": 100, "balance": 19030.0, "checkedAt": 1797957953, "from": 1814373953, "by": 1814460353}, {"player": "casualign", "plot": "Red", "rent": 100, "balance": 21830.0, "checkedAt": 1797957956, "from": 1816793156, "by": 1816879556}, {"player": "ChathesDaddy", "plot": "Yellow", "rent": 600, "balance": 187.75, "checkedAt": 1797960015, "from": 1797960015, "by": 1798046415}, {"player": "Chessplayer67", "plot": "Green", "rent": 300, "balance": 34980.0, "checkedAt": 1797959050, "from": 1807981450, "by": 1808067850}, {"player": "CitricMax", "plot": "Blue", "rent": 200, "balance": 12620.0, "checkedAt": 1797958648, "from": 1803401848, "by": 1803488248}, {"player": "Click", "plot": "Blue", "rent": 200}, {"player": "CobbledDeepslate", "plot": "Blue", "rent": 200, "balance": 39870.0, "checkedAt": 1797958657, "from": 1815152257, "by": 1815238657}, {"player": "Cook3d_", "plot": "Red", "rent": 100, "balance": 21360.0, "checkedAt": 1797957959, "from": 1816361159, "by": 1816447559}, {"player": "crafter118", "plot": "Green", "rent": 300, "balance": 15010.0, "checkedAt": 1797959059, "from": 1802279059, "by": 1802365459}, {"player": "Crynical1111", "plot": "Red", "rent": 100, "balance": 20740.0, "checkedAt": 1797957962, "from": 1815842762, "by": 1815929162}, {"player": "cxlin_", "plot": "Red", "rent": 100, "balance": 21420.0, "checkedAt": 1797957965, "from": 1816447565, "by": 1816533965}, {"player": "DarkCristel", "plot": "Red", "rent": 100, "balance": 14040.0, "checkedAt": 1797957969, "from": 1810053969, "by": 1810140369}, {"player": "deculovesmen", "plot": "Red", "rent": 100, "balance": 28250.0, "checkedAt": 1797957972, "from": 1822322772, "by": 1822409172}, {"player": "Delqyed", "plot": "Red", "rent": 100, "balance": 2330.0, "checkedAt": 1797957975, "from": 1799945175, "by": 1800031575}, {"player": "DoomUniverse", "plot": "Red", "rent": 100, "balance": 401.8, "checkedAt": 1797957978, "from": 1798303578, "by": 1798389978}, {"player": "dozloco", "plot": "Red", "rent": 100, "balance": 116300.0, "checkedAt": 1797957981, "from": 1898441181, "by": 1898527581}, {"player": "DrivingBMW", "plot": "Yellow", "rent": 600, "balance": 29440.0, "checkedAt": 1797960024, "from": 1802193624, "by": 1802280024}, {"player": "Dustyyzx", "plot": "Red", "rent": 100, "balance": 1560.0, "checkedAt": 1797957984, "from": 1799253984, "by": 1799340384}, {"player": "EEEE_V", "plot": "Blue", "rent": 200, "balance": 575.54, "checkedAt": 1797958660, "from": 1798131460, "by": 1798217860}, {"player": "enderman610", "plot": "Green", "rent": 300, "balance": 59130.0, "checkedAt": 1797959062, "from": 1814979862, "by": 1815066262}, {"player": "ErikFuchs", "plot": "Blue", "rent": 200, "balance": 516.25, "checkedAt": 1797958663, "from": 1798131463, "by": 1798217863}, {"player": "EvilSkelle", "plot": "Red", "rent": 100, "balance": 40110.0, "checkedAt": 1797957987, "from": 1832604387, "by": 1832690787}, {"player": "ExiledPVP", "plot": "Red", "rent": 100, "balance": 47450.0, "checkedAt": 1797957990, "from": 1838911590, "by": 1838997990}, {"player": "exuviah", "plot": "Red", "rent": 100, "balance": 21780.0, "checkedAt": 1797957993, "from": 1816706793, "by": 1816793193}, {"player": "FaxxyLOL", "plot": "Red", "rent": 100, "balance": 20380.0, "checkedAt": 1797957996, "from": 1815497196, "by": 1815583596}, {"player": "FewScroll", "plot": "Red", "rent": 100, "balance": 386.37, "checkedAt": 1797957999, "from": 1798217199, "by": 1798303599}, {"player": "fiftyfiveK", "plot": "Red", "rent": 100, "balance": 25020.0, "checkedAt": 1797958003, "from": 1819558003, "by": 1819644403}, {"player": "Fristy18", "plot": "Red", "rent": 100, "balance": 7510.0, "checkedAt": 1797958006, "from": 1804438006, "by": 1804524406}, {"player": "FuriousKitty354", "plot": "Green", "rent": 300, "balance": 71260.0, "checkedAt": 1797959065, "from": 1818435865, "by": 1818522265}, {"player": "Fwicily", "plot": "Red", "rent": 100, "balance": 30870.0, "checkedAt": 1797958009, "from": 1824569209, "by": 1824655609}, {"player": "Fwosty_", "plot": "Red", "rent": 100, "balance": 8320.0, "checkedAt": 1797958012, "from": 1805129212, "by": 1805215612}, {"player": "Giantpro453", "plot": "Red", "rent": 100, "balance": 73890.0, "checkedAt": 1797958015, "from": 1861721215, "by": 1861807615}, {"player": "GMan0_1", "plot": "Red", "rent": 100, "balance": 647.42, "checkedAt": 1797958018, "from": 1798476418, "by": 1798562818}, {"player": "golzx", "plot": "Blue", "rent": 200, "balance": 7200.0, "checkedAt": 1797958666, "from": 1801069066, "by": 1801155466}, {"player": "Gweetz01", "plot": "Red", "rent": 100, "balance": 20400.0, "checkedAt": 1797958021, "from": 1815583621, "by": 1815670021}, {"player": "HappyMOV", "plot": "Yellow", "rent": 600, "balance": 97810.0, "checkedAt": 1797960028, "from": 1812043228, "by": 1812129628}, {"player": "HarrisrFanReturn", "plot": "Blue", "rent": 200, "balance": 21.97, "checkedAt": 1797958669, "from": 1797958669, "by": 1798045069}, {"player": "HazelOF", "plot": "Red", "rent": 100, "balance": 23550.0, "checkedAt": 1797958024, "from": 1818262024, "by": 1818348424}, {"player": "hesei", "plot": "Blue", "rent": 200, "balance": 12410.0, "checkedAt": 1797958672, "from": 1803315472, "by": 1803401872}, {"player": "HHBHHB", "plot": "Red", "rent": 100, "balance": 1110.0, "checkedAt": 1797958027, "from": 1798908427, "by": 1798994827}, {"player": "Hooppa", "plot": "Blue", "rent": 200, "balance": 18280.0, "checkedAt": 1797958675, "from": 1805821075, "by": 1805907475}, {"player": "horsegun737", "plot": "Red", "rent": 100, "balance": 4200.0, "checkedAt": 1797958030, "from": 1801586830, "by": 1801673230}, {"player": "IRageBaitMyCrush", "plot": "Blue", "rent": 200, "balance": 21120.0, "checkedAt": 1797958678, "from": 1807030678, "by": 1807117078}, {"player": "Ized0ut", "plot": "Red", "rent": 100, "balance": 6600.0, "checkedAt": 1797958034, "from": 1803660434, "by": 1803746834}, {"player": "Japh__", "plot": "Blue", "rent": 200, "balance": 893.37, "checkedAt": 1797958681, "from": 1798304281, "by": 1798390681}, {"player": "Johnlolx", "plot": "Blue", "rent": 200, "balance": 58.25, "checkedAt": 1797958685, "from": 1797958685, "by": 1798045085}, {"player": "Juanprocpvpgamer", "plot": "Red", "rent": 100, "balance": 3810.0, "checkedAt": 1797958037, "from": 1801241237, "by": 1801327637}, {"player": "kekolikesme", "plot": "Red", "rent": 100, "balance": 190.55, "checkedAt": 1797958040, "from": 1798044440, "by": 1798130840}, {"player": "Kendrick0333", "plot": "Red", "rent": 100, "balance": 34520.0, "checkedAt": 1797958043, "from": 1827766043, "by": 1827852443}, {"player": "khi_kh1", "plot": "Red", "rent": 100, "balance": 15130.0, "checkedAt": 1797958046, "from": 1811004446, "by": 1811090846}, {"player": "Kika_Xxo3", "plot": "Green", "rent": 300, "balance": 240690.0, "checkedAt": 1797959068, "from": 1867251868, "by": 1867338268}, {"player": "killeralvis", "plot": "Blue", "rent": 200, "balance": 246060.0, "checkedAt": 1797958688, "from": 1904230688, "by": 1904317088}, {"player": "klausbruder", "plot": "Red", "rent": 100, "balance": 28550.0, "checkedAt": 1797958049, "from": 1822582049, "by": 1822668449}, {"player": "komesa", "plot": "Red", "rent": 100, "balance": 2590.0, "checkedAt": 1797958052, "from": 1800118052, "by": 1800204452}, {"player": "kqnzz", "plot": "Blue", "rent": 200, "balance": 1290.0, "checkedAt": 1797958691, "from": 1798477091, "by": 1798563491}, {"player": "KR6ZY", "plot": "Red", "rent": 100, "balance": 2080.0, "checkedAt": 1797958055, "from": 1799686055, "by": 1799772455}, {"player": "kryopz", "plot": "Red", "rent": 100, "balance": 3240.0, "checkedAt": 1797958058, "from": 1800722858, "by": 1800809258}, {"player": "LandedLizard806", "plot": "Red", "rent": 100, "balance": 642.86, "checkedAt": 1797958061, "from": 1798476461, "by": 1798562861}, {"player": "leojf", "plot": "Blue", "rent": 200, "balance": 158.75, "checkedAt": 1797958694, "from": 1797958694, "by": 1798045094}, {"player": "LethalRain", "plot": "Red", "rent": 100, "balance": 5620.0, "checkedAt": 1797958065, "from": 1802796465, "by": 1802882865}, {"player": "Lightless_CW", "plot": "Red", "rent": 100, "balance": 56810.0, "checkedAt": 1797958068, "from": 1847033268, "by": 1847119668}, {"player": "Lightningneon_", "plot": "Blue", "rent": 200, "balance": 2180.0, "checkedAt": 1797958697, "from": 1798822697, "by": 1798909097}, {"player": "ListenToUrHaters", "plot": "Blue", "rent": 200, "balance": 5810.0, "checkedAt": 1797958700, "from": 1800464300, "by": 1800550700}, {"player": "Litexxx", "plot": "Red", "rent": 100, "balance": 33030.0, "checkedAt": 1797958071, "from": 1826470071, "by": 1826556471}, {"player": "Lowfur", "plot": "Red", "rent": 100, "balance": 10290.0, "checkedAt": 1797958074, "from": 1806770874, "by": 1806857274}, {"player": "M1STY44", "plot": "Blue", "rent": 200, "balance": 9100.0, "checkedAt": 1797958703, "from": 1801846703, "by": 1801933103}, {"player": "MarvellousMabel", "plot": "Blue", "rent": 200, "balance": 9580.0, "checkedAt": 1797958706, "from": 1802019506, "by": 1802105906}, {"player": "marxlz", "plot": "Red", "rent": 100, "balance": 2800.0, "checkedAt": 1797958077, "from": 1800377277, "by": 1800463677}, {"player": "MasterYuki_", "plot": "Blue", "rent": 200, "balance": 1250.0, "checkedAt": 1797958709, "from": 1798477109, "by": 1798563509}, {"player": "mayberubyninja", "plot": "Yellow", "rent": 600, "balance": 58610.0, "checkedAt": 1797958712, "from": 1806339512, "by": 1806425912}, {"player": "mckrumbleton7in", "plot": "Blue", "rent": 200, "balance": 10360.0, "checkedAt": 1797958716, "from": 1802365116, "by": 1802451516}, {"player": "mickyboy10", "plot": "Red", "rent": 100, "balance": 4750.0, "checkedAt": 1797958080, "from": 1802018880, "by": 1802105280}, {"player": "mintecc", "plot": "Red", "rent": 100, "balance": 53570.0, "checkedAt": 1797958083, "from": 1844182083, "by": 1844268483}, {"player": "miruJP_", "plot": "Blue", "rent": 200, "balance": 10370.0, "checkedAt": 1797958719, "from": 1802365119, "by": 1802451519}, {"player": "MitsubishiEvo", "plot": "Red", "rent": 100, "balance": 244.55, "checkedAt": 1797958086, "from": 1798130886, "by": 1798217286}, {"player": "Moon_Herobrine", "plot": "Green", "rent": 300, "balance": 8030.0, "checkedAt": 1797959071, "from": 1800205471, "by": 1800291871}, {"player": "MurdaKitten", "plot": "Yellow", "rent": 600, "balance": 901820.0, "checkedAt": 1797960031, "from": 1927819231, "by": 1927905631}, {"player": "mxttyhcky9", "plot": "Red", "rent": 100, "balance": 14250.0, "checkedAt": 1797958089, "from": 1810226889, "by": 1810313289}, {"player": "n5ght", "plot": "Blue", "rent": 200, "balance": 2450.0, "checkedAt": 1797958722, "from": 1798995522, "by": 1799081922}, {"player": "Nacho_Libree", "plot": "Red", "rent": 100, "balance": 4.29, "checkedAt": 1797958984, "from": 1797958984, "by": 1798045384}, {"player": "nbay2k", "plot": "Red", "rent": 100, "balance": 1690000.0, "checkedAt": 1797958096, "from": 3258118096, "by": 3258204496}, {"player": "NidoBetter", "plot": "Red", "rent": 100, "balance": 62580.0, "checkedAt": 1797958099, "from": 1851958099, "by": 1852044499}, {"player": "NightStormYT", "plot": "Red", "rent": 100, "balance": 23010.0, "checkedAt": 1797958102, "from": 1817830102, "by": 1817916502}, {"player": "NotFluz", "plot": "Red", "rent": 100, "balance": 17520.0, "checkedAt": 1797958105, "from": 1813078105, "by": 1813164505}, {"player": "nSpeedyboii", "plot": "Green", "rent": 300, "balance": 13070.0, "checkedAt": 1797959074, "from": 1801674274, "by": 1801760674}, {"player": "oCtrl", "plot": "Red", "rent": 100, "balance": 1220.0, "checkedAt": 1797958108, "from": 1798994908, "by": 1799081308}, {"player": "OGLUCAY", "plot": "Red", "rent": 100, "balance": 15530.0, "checkedAt": 1797958111, "from": 1811350111, "by": 1811436511}, {"player": "Omiich", "plot": "Green", "rent": 300, "balance": 37180.0, "checkedAt": 1797959077, "from": 1808586277, "by": 1808672677}, {"player": "onsubstances", "plot": "Red", "rent": 100, "balance": 1970.0, "checkedAt": 1797958114, "from": 1799599714, "by": 1799686114}, {"player": "OnTogami", "plot": "Blue", "rent": 200, "balance": 33280.0, "checkedAt": 1797958725, "from": 1812301125, "by": 1812387525}, {"player": "OP_Oreo", "plot": "Red", "rent": 100, "balance": 1570.0, "checkedAt": 1797958117, "from": 1799254117, "by": 1799340517}, {"player": "OscarTheBRockz", "plot": "Green", "rent": 300, "balance": 2570.0, "checkedAt": 1797959080, "from": 1798650280, "by": 1798736680}, {"player": "Oshua", "plot": "Red", "rent": 100, "balance": 966.52, "checkedAt": 1797958120, "from": 1798735720, "by": 1798822120}, {"player": "Papman444", "plot": "Blue", "rent": 200, "balance": 79280.0, "checkedAt": 1797958728, "from": 1832173128, "by": 1832259528}, {"player": "Parazzy", "plot": "Blue", "rent": 200, "balance": 1740.0, "checkedAt": 1797958731, "from": 1798649931, "by": 1798736331}, {"player": "Pharsel", "plot": "Red", "rent": 100, "balance": 15240.0, "checkedAt": 1797958123, "from": 1811090923, "by": 1811177323}, {"player": "phobu19", "plot": "Red", "rent": 100, "balance": 59740.0, "checkedAt": 1797958127, "from": 1849538927, "by": 1849625327}, {"player": "Probolwler12", "plot": "Blue", "rent": 200, "balance": 68740.0, "checkedAt": 1797958734, "from": 1827593934, "by": 1827680334}, {"player": "Pyrotrion", "plot": "Blue", "rent": 200, "balance": 3690.0, "checkedAt": 1797958737, "from": 1799513937, "by": 1799600337}, {"player": "q1rz", "plot": "Red", "rent": 100, "balance": 2060.0, "checkedAt": 1797958130, "from": 1799686130, "by": 1799772530}, {"player": "qe2i", "plot": "Red", "rent": 100, "balance": 138390.0, "checkedAt": 1797958133, "from": 1917449333, "by": 1917535733}, {"player": "qpzi", "plot": "Green", "rent": 300, "balance": 10170.0, "checkedAt": 1797959084, "from": 1800810284, "by": 1800896684}, {"player": "Quincey3685", "plot": "Yellow", "rent": 600, "balance": 254.5, "checkedAt": 1797960034, "from": 1797960034, "by": 1798046434}, {"player": "RaEnno329", "plot": "Blue", "rent": 200, "balance": 132090.0, "checkedAt": 1797958740, "from": 1854982740, "by": 1855069140}, {"player": "rebarted", "plot": "Green", "rent": 300, "balance": 8360.0, "checkedAt": 1797959087, "from": 1800291887, "by": 1800378287}, {"player": "Robo_Play", "plot": "Green", "rent": 300, "balance": 95680.0, "checkedAt": 1797959090, "from": 1825434290, "by": 1825520690}, {"player": "Rxpt", "plot": "Red", "rent": 100, "balance": 12070.0, "checkedAt": 1797958136, "from": 1808326136, "by": 1808412536}, {"player": "Ry_ft", "plot": "Blue", "rent": 200, "balance": 108350.0, "checkedAt": 1797958743, "from": 1844701143, "by": 1844787543}, {"player": "Rzfhm", "plot": "Blue", "rent": 200, "balance": 3240.0, "checkedAt": 1797958747, "from": 1799341147, "by": 1799427547}, {"player": "s3pk", "plot": "Blue", "rent": 200, "balance": 17840.0, "checkedAt": 1797958750, "from": 1805648350, "by": 1805734750}, {"player": "s_cw", "plot": "Blue", "rent": 200, "balance": 7820.0, "checkedAt": 1797958753, "from": 1801328353, "by": 1801414753}, {"player": "Sasekii", "plot": "Blue", "rent": 200, "balance": 590.9, "checkedAt": 1797958756, "from": 1798131556, "by": 1798217956}, {"player": "SearchnRescue", "plot": "Red", "rent": 100, "balance": 295.98, "checkedAt": 1797958139, "from": 1798130939, "by": 1798217339}, {"player": "SergantMatthew", "plot": "Red", "rent": 100, "balance": 3510.0, "checkedAt": 1797958142, "from": 1800982142, "by": 1801068542}, {"player": "seyoa", "plot": "Blue", "rent": 200, "balance": 6970.0, "checkedAt": 1797958759, "from": 1800896359, "by": 1800982759}, {"player": "shadow4mac", "plot": "Green", "rent": 300, "balance": 27090.0, "checkedAt": 1797959093, "from": 1805735093, "by": 1805821493}, {"player": "sharky_151", "plot": "Red", "rent": 100, "balance": 219420.0, "checkedAt": 1797958145, "from": 1987519745, "by": 1987606145}, {"player": "shhh", "plot": "Blue", "rent": 200, "balance": 1750.0, "checkedAt": 1797958762, "from": 1798649962, "by": 1798736362}, {"player": "ShiraGHG", "plot": "Red", "rent": 100, "balance": 8550.0, "checkedAt": 1797958148, "from": 1805302148, "by": 1805388548}, {"player": "SimpleMime", "plot": "Blue", "rent": 200, "balance": 15170.0, "checkedAt": 1797958765, "from": 1804438765, "by": 1804525165}, {"player": "Sipcup54", "plot": "Blue", "rent": 200, "balance": 19780.0, "checkedAt": 1797958768, "from": 1806425968, "by": 1806512368}, {"player": "Skeleticaa", "plot": "Green", "rent": 300, "balance": 2410.0, "checkedAt": 1797959096, "from": 1798650296, "by": 1798736696}, {"player": "Slingersvans", "plot": "Red", "rent": 100, "balance": 6110.0, "checkedAt": 1797958151, "from": 1803228551, "by": 1803314951}, {"player": "SmartJuniorr", "plot": "Red", "rent": 100, "balance": 68850.0, "checkedAt": 1797958154, "from": 1857401354, "by": 1857487754}, {"player": "Soursloth", "plot": "Green", "rent": 300, "balance": 12090.0, "checkedAt": 1797959099, "from": 1801415099, "by": 1801501499}, {"player": "SpeedJoez", "plot": "Red", "rent": 100, "balance": 551.15, "checkedAt": 1797958158, "from": 1798390158, "by": 1798476558}, {"player": "Squidtaastic", "plot": "Yellow", "rent": 600, "balance": 9980.0, "checkedAt": 1797960037, "from": 1799342437, "by": 1799428837}, {"player": "StealClash", "plot": "Red", "rent": 100, "balance": 22390.0, "checkedAt": 1797958161, "from": 1817225361, "by": 1817311761}, {"player": "stumpy1083", "plot": "Blue", "rent": 200, "balance": 12460.0, "checkedAt": 1797958771, "from": 1803315571, "by": 1803401971}, {"player": "Sudc", "plot": "Red", "rent": 100, "balance": 6540.0, "checkedAt": 1797958164, "from": 1803574164, "by": 1803660564}, {"player": "SunnyDragon1234", "plot": "Blue", "rent": 200, "balance": 3990.0, "checkedAt": 1797958774, "from": 1799600374, "by": 1799686774}, {"player": "Tactify", "plot": "Green", "rent": 300, "balance": 46410.0, "checkedAt": 1797959102, "from": 1811264702, "by": 1811351102}, {"player": "terexoi", "plot": "Blue", "rent": 200, "balance": 103.52, "checkedAt": 1797958778, "from": 1797958778, "by": 1798045178}, {"player": "ThaBabyBear", "plot": "Red", "rent": 100, "balance": 24740.0, "checkedAt": 1797958167, "from": 1819298967, "by": 1819385367}, {"player": "TheCrewmqte", "plot": "Red", "rent": 100, "balance": 49480.0, "checkedAt": 1797958170, "from": 1840639770, "by": 1840726170}, {"player": "TheNewAgeLiver_", "plot": "Green", "rent": 300, "balance": 4610.0, "checkedAt": 1797959105, "from": 1799255105, "by": 1799341505}, {"player": "thorstiempo", "plot": "Blue", "rent": 200, "balance": 32690.0, "checkedAt": 1797958781, "from": 1812041981, "by": 1812128381}, {"player": "ThugMbappe", "plot": "Red", "rent": 100, "balance": 9880.0, "checkedAt": 1797958173, "from": 1806425373, "by": 1806511773}, {"player": "Tilted_Twyn", "plot": "Blue", "rent": 200, "balance": 3220.0, "checkedAt": 1797958784, "from": 1799341184, "by": 1799427584}, {"player": "TisDaSeasonn", "plot": "Red", "rent": 100, "balance": 2340.0, "checkedAt": 1797958176, "from": 1799945376, "by": 1800031776}, {"player": "To9d", "plot": "Red", "rent": 100, "balance": 1610.0, "checkedAt": 1797958179, "from": 1799340579, "by": 1799426979}, {"player": "tomer987688", "plot": "Red", "rent": 100, "balance": 765.6, "checkedAt": 1797958182, "from": 1798562982, "by": 1798649382}, {"player": "TysonFounder", "plot": "Yellow", "rent": 600, "balance": 8490.0, "checkedAt": 1797960040, "from": 1799169640, "by": 1799256040}, {"player": "Unaipro11x", "plot": "Green", "rent": 300, "balance": 5630.0, "checkedAt": 1797959108, "from": 1799514308, "by": 1799600708}, {"player": "v4nzk", "plot": "Blue", "rent": 200, "balance": 5920.0, "checkedAt": 1797958787, "from": 1800464387, "by": 1800550787}, {"player": "Verzedd", "plot": "Blue", "rent": 200, "balance": 950.5, "checkedAt": 1797958790, "from": 1798304390, "by": 1798390790}, {"player": "Vespxr", "plot": "Red", "rent": 100, "balance": 98740.0, "checkedAt": 1797958185, "from": 1883234985, "by": 1883321385}, {"player": "willcraft6856", "plot": "Green", "rent": 300, "balance": 32730.0, "checkedAt": 1797959111, "from": 1807376711, "by": 1807463111}, {"player": "wmid", "plot": "Yellow", "rent": 600, "balance": 264.07, "checkedAt": 1797960043, "from": 1797960043, "by": 1798046443}, {"player": "x6ww", "plot": "Blue", "rent": 200, "balance": 28810.0, "checkedAt": 1797958793, "from": 1810400393, "by": 1810486793}, {"player": "xJqrdan", "plot": "Blue", "rent": 200, "balance": 13150.0, "checkedAt": 1797958796, "from": 1803574796, "by": 1803661196}, {"player": "xXPCXx", "plot": "Blue", "rent": 200, "balance": 5340.0, "checkedAt": 1797958799, "from": 1800205199, "by": 1800291599}, {"player": "Yabia_", "plot": "Blue", "rent": 200, "balance": 1990.0, "checkedAt": 1797958802, "from": 1798736402, "by": 1798822802}, {"player": "YEeeEYEyeyet", "plot": "Blue", "rent": 200, "balance": 8040.0, "checkedAt": 1797958805, "from": 1801414805, "by": 1801501205}, {"player": "Z4YON4KTRE", "plot": "Blue", "rent": 200, "balance": 226070.0, "checkedAt": 1797958809, "from": 1895590809, "by": 1895677209}];
+const DAY = 86400;
+const COLUMNS = [["player","Player"],["plot","Plot"],["left","Can pay",1],["by","Misses rent"],["balance","Balance now",1],["checked","Last checked"]];
+let state = {search:"", plot:"All", sort:"left", down:false};
+try { Object.assign(state, JSON.parse(sessionStorage.plots || "{}")); } catch (e) {}
+const $ = id => document.getElementById(id);
+const money = n => "$" + n.toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+const date = s => new Date(s * 1000).toLocaleString("en-US", {month:"short", day:"numeric", hour:"2-digit", minute:"2-digit", hourCycle:"h23",
+  ...(new Date(s * 1000).getFullYear() !== new Date().getFullYear() && {year:"numeric"})});
+
+// Same sums as the mod. The server takes a whole rent once per 24 hours, at a time that differs per plot.
+function rows() {
+  const now = Date.now() / 1000;
+  return DATA.map(r => {
+    if (r.balance == null) return {player:r.player, plot:r.plot, rent:r.rent, left:null, by:null, balance:null, checked:null};
+    // "by" is when the first rent they can't pay is due, so the paid ones are the days before it.
+    const covered = Math.floor(r.balance / r.rent), first = r.by - covered * DAY;
+    const paid = Math.min(covered, now < first ? 0 : Math.floor((now - first) / DAY) + 1), late = now >= r.by;
+    return {player:r.player, plot:r.plot, rent:r.rent, by:r.by, from:r.from, late, missed:late && r.checkedAt >= r.by,
+      left:covered - paid, balance:r.balance - paid * r.rent, checked:r.checkedAt};
+  });
+}
+function leftText(r) {
+  if (r.left == null) return "Not checked";
+  if (r.missed) return "Missed rent";
+  if (r.late) return "Check again";
+  if (r.left === 0) return "Can't pay next rent";
+  return r.left.toLocaleString("en-US") + (r.left === 1 ? " more rent" : " more rents");
+}
+function cell(tr, text, cls) {
+  const td = tr.insertCell();
+  td.textContent = text;
+  if (cls) td.className = cls;
+}
+function draw() {
+  sessionStorage.plots = JSON.stringify(state);
+  const all = rows();
+  const soon = all.filter(r => r.left === 0).length;
+  $("summary").replaceChildren(all.length + (all.length === 1 ? " player. " : " players. "));
+  if (soon) { const b = document.createElement("b"); b.textContent = soon + " can't pay their next rent."; $("summary").append(b); }
+
+  $("head").replaceChildren(...COLUMNS.map(([key, label, num]) => {
+    const th = document.createElement("th"), b = document.createElement("button");
+    b.textContent = label;
+    b.onclick = () => { state.down = state.sort === key && !state.down; state.sort = key; draw(); };
+    if (num) th.className = "num";
+    if (state.sort === key) th.setAttribute("aria-sort", state.down ? "descending" : "ascending");
+    th.append(b);
+    return th;
+  }));
+  $("filters").replaceChildren(...["All","Red","Blue","Green","Yellow"].map(p => {
+    const b = document.createElement("button");
+    b.textContent = p + " " + (p === "All" ? all.length : all.filter(r => r.plot === p).length);
+    b.setAttribute("aria-pressed", state.plot === p);
+    b.onclick = () => { state.plot = p; draw(); };
+    return b;
+  }));
+
+  const key = state.sort === "left" ? "by" : state.sort, value = r => key === "plot" ? r.rent : r[key];
+  const shown = all.filter(r => (state.plot === "All" || r.plot === state.plot) && r.player.toLowerCase().includes(state.search.toLowerCase()));
+  shown.sort((a, b) => {
+    const x = value(a), y = value(b);
+    if (x == null || y == null) return (x == null) - (y == null);
+    return (typeof x === "string" ? x.localeCompare(y) : x - y) * (state.down ? -1 : 1);
+  });
+  $("rows").replaceChildren(...shown.map(r => {
+    const tr = document.createElement("tr");
+    cell(tr, r.player, "name");
+    cell(tr, r.plot + " $" + r.rent + "/day", "plot " + r.plot);
+    cell(tr, leftText(r), "num left " + (r.left == null ? "dim" : r.left < 1 ? "bad" : r.left < 3 ? "warn" : ""));
+    cell(tr, r.by == null ? "" : r.by - r.from <= 7200 ? "about " + date((r.from + r.by) / 2) : "by " + date(r.by));
+    cell(tr, r.balance == null ? "" : money(r.balance), "num");
+    cell(tr, r.checked == null ? "" : date(r.checked), "dim");
+    return tr;
+  }));
+  $("empty").hidden = shown.length > 0;
+}
+const zone = new Intl.DateTimeFormat("en-US", {timeZoneName:"shortOffset"}).formatToParts().find(p => p.type === "timeZoneName").value;
+$("zone").textContent = "All times are in your own time zone (" + zone + ")." + (DATA.some(r => r.checkedAt) ? " Last update " + date(Math.max(...DATA.map(r => r.checkedAt || 0))) + "." : "");
+$("search").value = state.search;
+$("search").oninput = e => { state.search = e.target.value; draw(); };
+draw();
+// Reload now and then to pick up what the mod has saved since.
+setInterval(() => { if (document.activeElement !== $("search")) location.reload(); else draw(); }, 60000);
+
+// Small blue squares falling behind the page. Positions come from the clock, so a reload doesn't make them jump.
+const sky = $("sky"), pen = sky.getContext("2d"), still = matchMedia("(prefers-reduced-motion: reduce)");
+const rnd = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+const BLUES = ["#3f86f0", "#2c6be0", "#5fa4ff", "#1f55c4"];
+function sizeSky() {
+  const d = devicePixelRatio || 1;
+  sky.width = innerWidth * d; sky.height = innerHeight * d;
+  pen.setTransform(d, 0, 0, d, 0, 0);
+  if (still.matches) paint(0);
+}
+function paint(ms) {
+  const w = innerWidth, h = innerHeight, t = ms / 1000, count = Math.min(110, Math.round(w * h / 13000));
+  pen.clearRect(0, 0, w, h);
+  for (let i = 0; i < count; i++) {
+    const size = 5 + rnd(i) * 13, speed = 14 + size * 2.2 + rnd(i + 500) * 14, span = h + 60;
+    const y = (rnd(i + 1000) * span + t * speed) % span - 30;
+    const x = rnd(i + 2000) * w + Math.sin(t * .4 + i) * 12;
+    pen.save();
+    pen.translate(x, y);
+    pen.rotate(i + t * (rnd(i + 3000) - .5) * 1.4);
+    pen.globalAlpha = .22 + rnd(i + 4000) * .45;
+    pen.fillStyle = BLUES[i % BLUES.length];
+    pen.beginPath();
+    pen.roundRect(-size / 2, -size / 2, size, size, size * .2);
+    pen.fill();
+    pen.restore();
+  }
+}
+function fall() { if (still.matches) return; paint(Date.now() % 1e9); requestAnimationFrame(fall); }
+addEventListener("resize", sizeSky);
+still.addEventListener("change", () => { sizeSky(); fall(); });
+sizeSky();
+fall();
+</script>
+</body>
+</html>
